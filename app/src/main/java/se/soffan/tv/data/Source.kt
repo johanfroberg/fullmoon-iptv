@@ -124,8 +124,17 @@ class CategoryFilter(spec: String, private val hideAdult: Boolean, languages: St
         return languageOk(name)
     }
 
-    /** För enskilda titlar, t.ex. "[CZ] Duna" eller "DE - Dune". */
-    fun acceptsTitle(title: String): Boolean = languageOk(title)
+    /**
+     * För enskilda titlar, t.ex. "[CZ] Duna" eller "DE - Dune".
+     * Även titlar utan märkning men med tydligt utländska bokstäver, som
+     * "Mizerové: Na život a na smrt" (tjeckiska ž) eller "Szybcy i wściekli" (polska ś).
+     */
+    fun acceptsTitle(title: String): Boolean {
+        if (!languageOk(title)) return false
+        val allowed = allowedLangs ?: return true
+        val langs = scriptLanguages(title)
+        return langs.isEmpty() || langs.any { it in allowed }
+    }
 
     private fun languageOk(text: String): Boolean {
         val allowed = allowedLangs ?: return true
@@ -164,6 +173,27 @@ class CategoryFilter(spec: String, private val hideAdult: Boolean, languages: St
         private val BRACKET_TAG = Regex("""[\[|(]\s*([A-Z]{2,3})\s*[\]|)]""")
         private val PREFIX_TAG = Regex("""^\s*([A-Z]{2,3})\s*[-:|]\s""")
         private val PREFIX_TAG_TIGHT = Regex("""^\s*([A-Z]{2,3})[:|]""")
+
+        /**
+         * Bokstäver som inte finns i svenska eller engelska, och vilka språk de hör till.
+         * (å, ä, ö, é och ü räknas inte – de förekommer i svenska och engelska titlar.)
+         */
+        private val SCRIPT_HINTS = listOf(
+            Regex("[ěščřžůňťďĚŠČŘŽŮŇŤĎľĺŕĽĹŔ]") to setOf("CZ", "CS", "SK"),
+            Regex("[ąęłńśźżćĄĘŁŃŚŹŻĆ]") to setOf("PL"),
+            Regex("[őűŐŰ]") to setOf("HU"),
+            Regex("[ğşıİĞŞ]") to setOf("TR"),
+            Regex("[șțăȘȚĂ]") to setOf("RO"),
+            Regex("[ß]") to setOf("DE"),
+            Regex("[đĐ]") to setOf("HR", "RS", "BA", "YU"),
+            Regex("[\\u0400-\\u04FF]") to setOf("RU", "UA", "BG", "RS", "MK"),
+            Regex("[\\u0370-\\u03FF]") to setOf("GR"),
+            Regex("[\\u0600-\\u06FF]") to setOf("AR", "IR", "KU"),
+        )
+
+        /** Språk som titelns bokstäver avslöjar (tom = inget särskilt). */
+        fun scriptLanguages(text: String): Set<String> =
+            SCRIPT_HINTS.filter { it.first.containsMatchIn(text) }.flatMap { it.second }.toSet()
 
         fun languageTags(text: String): Set<String> {
             val tags = HashSet<String>()
