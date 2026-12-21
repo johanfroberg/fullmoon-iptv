@@ -4,6 +4,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -298,7 +299,7 @@ private fun NowPanel(vm: AppViewModel, channel: Item?, clock: Long) {
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.scrolling(),
                     )
                     Text(
                         "${clockText(now.start)}–${clockText(now.end)}" +
@@ -306,7 +307,7 @@ private fun NowPanel(vm: AppViewModel, channel: Item?, clock: Long) {
                         color = TextSoft,
                         style = MaterialTheme.typography.bodySmall,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.scrolling(),
                     )
                     if (now.description.isNotBlank()) {
                         Text(
@@ -338,13 +339,20 @@ private fun ChannelRow(
 ) {
     val (now, next) = nowAndNext(rememberEpg(vm, channel), clock)
     val shape = RoundedCornerShape(8.dp)
+    var rowFocused by remember { mutableStateOf(false) }
+    // Texter som inte får plats rullar när raden är markerad
+    val roll = if (rowFocused) Modifier.scrolling() else Modifier
+    val cut = if (rowFocused) TextOverflow.Clip else TextOverflow.Ellipsis
     Row(Modifier.fillMaxWidth().height(74.dp), verticalAlignment = Alignment.CenterVertically) {
         Surface(
             onClick = onPlay,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .onFocusChanged { if (it.isFocused) onFocus() },
+                .onFocusChanged {
+                    rowFocused = it.isFocused
+                    if (it.isFocused) onFocus()
+                },
             shape = ClickableSurfaceDefaults.shape(shape),
             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.01f),
             colors = ClickableSurfaceDefaults.colors(
@@ -363,7 +371,8 @@ private fun ChannelRow(
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        overflow = cut,
+                        modifier = roll,
                     )
                 }
                 Column(Modifier.padding(start = 12.dp).weight(1f)) {
@@ -372,7 +381,8 @@ private fun ChannelRow(
                             "${clockText(now.start)}  ${now.title}",
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = cut,
+                            modifier = roll,
                         )
                         // Hur långt programmet har kommit
                         val f = ((clock - now.start).toFloat() / (now.end - now.start).coerceAtLeast(1)).coerceIn(0f, 1f)
@@ -384,9 +394,10 @@ private fun ChannelRow(
                                 "${clockText(it.start)}  ${it.title}",
                                 style = MaterialTheme.typography.bodySmall,
                                 maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
+                                overflow = cut,
                                 color = Color.Unspecified,
                                 fontSize = 13.sp,
+                                modifier = roll,
                             )
                         }
                     } else {
@@ -414,3 +425,12 @@ private fun ChannelRow(
         }
     }
 }
+
+/** Rullande text (som en nyhetsremsa) när den inte får plats; står still annars. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private fun Modifier.scrolling(): Modifier = this.basicMarquee(
+    iterations = Int.MAX_VALUE,
+    initialDelayMillis = 1_200,
+    repeatDelayMillis = 2_000,
+    velocity = 45.dp,
+)
