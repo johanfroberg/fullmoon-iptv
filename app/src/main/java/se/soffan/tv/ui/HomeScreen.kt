@@ -692,8 +692,6 @@ fun metaLine(item: Item, details: Details?, catalog: Catalog): String {
 
 // ---------------------------------------------------------------- sök
 
-private class SearchEntry(val item: Item, val lower: String, val normalized: String)
-
 @Composable
 private fun SearchContent(vm: AppViewModel, catalog: Catalog, nav: Nav) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -701,43 +699,16 @@ private fun SearchContent(vm: AppViewModel, catalog: Catalog, nav: Nav) {
     var searching by remember { mutableStateOf(false) }
     val fieldFr = remember { FocusRequester() }
 
-    // Sökregister: titlarna förberedda en gång (gemener + "normaliserade"), så att varje
-    // sökning bara behöver jämföra text – annars blir det sekunder per bokstav på en TV.
-    val index by produceState<List<SearchEntry>?>(null, catalog) {
-        value = withContext(Dispatchers.Default) {
-            sequenceOf(catalog.movies.items, catalog.series.items, catalog.live.items)
-                .flatMap { it.asSequence() }
-                .map { SearchEntry(it, it.title.lowercase(), normalizeTitle(it.title)) }
-                .toList()
-        }
-    }
-
     LaunchedEffect(Unit) { runCatching { fieldFr.requestFocus() } }
-    LaunchedEffect(query, index) {
-        val q = query.trim().lowercase()
-        if (q.length < 2) {
+    LaunchedEffect(query) {
+        if (query.trim().length < 2) {
             results = emptyList()
             searching = false
             return@LaunchedEffect
         }
         searching = true
-        delay(250) // vänta tills man slutat skriva en stund
-        val idx = index ?: return@LaunchedEffect // registret byggs fortfarande – körs igen när det är klart
-        val found = withContext(Dispatchers.Default) {
-            // Förlåtande sökning: "the housemaid" hittar även "NF - The.Housemaid (2025) [4K]".
-            // Alla sökord måste finnas med, i valfri ordning.
-            val words = normalizeTitle(q).split(' ').filter { it.isNotBlank() }.ifEmpty { listOf(q) }
-            val out = ArrayList<Item>()
-            for ((i, e) in idx.withIndex()) {
-                if (i % 2000 == 0) ensureActive() // avbryt direkt om man skrivit en ny bokstav
-                if (e.lower.contains(q) || words.all { w -> e.normalized.contains(w) }) {
-                    out += e.item
-                    if (out.size >= 150) break
-                }
-            }
-            out
-        }
-        results = found
+        delay(200) // vänta tills man slutat skriva en stund
+        results = vm.search(query) // avbryts direkt om man skriver en ny bokstav
         searching = false
     }
 

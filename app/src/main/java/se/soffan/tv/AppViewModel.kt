@@ -1,5 +1,7 @@
 package se.soffan.tv
 
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.ensureActive
 import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -436,7 +438,45 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     /** Bygger titelregistret och hämtar tjänstlistan i förväg, så att första raden kommer snabbare. */
     private var prewarmJob: kotlinx.coroutines.Job? = null
 
+    // ---------- Sök ----------
+
+    private var searchIdx: Pair<Catalog, List<SearchEntry>>? = null
+    private val searchLock = kotlinx.coroutines.sync.Mutex()
+
+    /** Alla titlar förberedda för sökning. Byggs i bakgrunden direkt när listan laddats. */
+    suspend fun searchIndex(): List<SearchEntry> = searchLock.withLock {
+        val c = catalog ?: return@withLock emptyList()
+        searchIdx?.takeIf { it.first === c }?.let { return@withLock it.second }
+        val list = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val out = ArrayList<SearchEntry>(c.movies.items.size + c.series.items.size + c.live.items.size)
+            for (s in listOf(c.movies, c.series, c.live)) for (i in s.items) out += SearchEntry(i, searchText(i.title))
+            out
+        }
+        searchIdx = c to list
+        list
+    }
+
+    /** Söker bland titlarna. Alla ord måste finnas med, i valfri ordning. */
+    suspend fun search(query: String, limit: Int = 150): List<Item> {
+        val q = searchText(query)
+        if (q.length < 2) return emptyList()
+        val idx = searchIndex()
+        val words = q.split(' ')
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            val out = ArrayList<Item>()
+            for ((n, e) in idx.withIndex()) {
+                if (n % 4000 == 0) ensureActive()
+                if (e.text.contains(q) || (words.size > 1 && words.all { e.text.contains(it) })) {
+                    out += e.item
+                    if (out.size >= limit) break
+                }
+            }
+            out
+        }
+    }
+
     private fun prewarm() {
+        viewModelScope.launch { runCatching { searchIndex() } }
         if (!discoverAvailable) return
         prewarmJob?.cancel()
         prewarmJob = viewModelScope.launch {
@@ -620,3 +660,21 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
 /** Resultatet för en upptäck-rad: titlarna, och en förklaring om raden blev tom. */
 data class RowResult(val items: List<Item>, val note: String? = null)
+
+/** En titel förberedd för sökning: gemener, bara bokstäver/siffror och enkla mellanslag. */
+class SearchEntry(val item: Item, val text: String)
+
+/** "NF - The.Housemaid (2025) [PRE]" → "nf the housemaid 2025 pre". Snabb – ingen regex. */
+fun searchText(s: String): String {
+    val sb = StringBuilder(s.length)
+    var space = true
+    for (ch in s) {
+        if (ch.isLetterOrDigit()) {
+            sb.append(ch.lowercaseChar()); space = false
+        } else if (!space) {
+            sb.append(' '); space = true
+        }
+    }
+    if (sb.isNotEmpty() && sb[sb.length - 1] == ' ') sb.setLength(sb.length - 1)
+    return sb.toString()
+}
