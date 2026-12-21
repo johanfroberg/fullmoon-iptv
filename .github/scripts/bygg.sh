@@ -4,7 +4,7 @@
 #   bygg.sh vanner  → "Fullmoon IPTV" som ny "latest"-release (vännerna får den)
 set -euo pipefail
 KANAL="$1"
-NOTES="${NYHETER:-}"
+NOTES="$(printf '%s' "${NYHETER:-}" | head -1)"   # bara första raden
 [ -z "$NOTES" ] && NOTES="Ny version av Fullmoon IPTV."
 
 # --- Nyckel och inställningar från hemliga värden
