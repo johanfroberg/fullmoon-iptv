@@ -1,5 +1,8 @@
 package se.soffan.tv.ui
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -102,17 +105,68 @@ fun LiveGuide(vm: AppViewModel, catalog: Catalog, nav: Nav) {
         }
     }
 
+    // När man står i kanallistan fälls kategorierna ihop till en smal remsa,
+    // så att programnamnen får plats. Vänster tillbaka fäller ut dem igen.
+    var channelsFocused by remember { mutableStateOf(false) }
+    var restoreGroups by remember { mutableStateOf(false) }
+    val groupsState = rememberLazyListState()
+    val selectedFr = remember { FocusRequester() }
+    val leftWidth by animateDpAsState(if (channelsFocused) 64.dp else 280.dp, label = "kategoribredd")
+    LaunchedEffect(restoreGroups) {
+        if (!restoreGroups) return@LaunchedEffect
+        val i = groups.indexOfFirst { it.id == selected.id }.coerceAtLeast(0)
+        runCatching { groupsState.scrollToItem(i) }
+        delay(60)
+        runCatching { selectedFr.requestFocus() }
+        restoreGroups = false
+    }
+
     Row(
         Modifier
             .fillMaxSize()
             .padding(start = 48.dp, end = 48.dp, top = 8.dp),
     ) {
         // ---------- Kategorier ----------
+        Box(Modifier.width(leftWidth).fillMaxHeight()) {
+        if (channelsFocused) {
+            // Ihopfälld: en smal remsa med pil och vald grupp
+            Surface(
+                onClick = { channelsFocused = false; restoreGroups = true },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .onFocusChanged {
+                        if (it.isFocused) {
+                            channelsFocused = false
+                            restoreGroups = true
+                        }
+                    },
+                shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
+                colors = ClickableSurfaceDefaults.colors(
+                    containerColor = Color(0x22FFFFFF),
+                    contentColor = TextSoft,
+                    focusedContainerColor = Color.White,
+                    focusedContentColor = Color.Black,
+                ),
+            ) {
+                Column(
+                    Modifier.fillMaxSize().padding(vertical = 16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text("‹", fontSize = 30.sp)
+                    Text(
+                        selected.name.take(10),
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 3,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
+            }
+        } else {
         LazyColumn(
             Modifier
-                .width(280.dp)
-                .fillMaxHeight()
+                .fillMaxSize()
                 .focusRestorer(),
+            state = groupsState,
             contentPadding = PaddingValues(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -123,6 +177,7 @@ fun LiveGuide(vm: AppViewModel, catalog: Catalog, nav: Nav) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp)
+                        .then(if (isSel) Modifier.focusRequester(selectedFr) else Modifier)
                         .onFocusChanged { if (it.isFocused) selectedId = g.id },
                     shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(8.dp)),
                     scale = ClickableSurfaceDefaults.scale(focusedScale = 1.02f),
@@ -151,10 +206,18 @@ fun LiveGuide(vm: AppViewModel, catalog: Catalog, nav: Nav) {
             }
         }
 
-        Spacer(Modifier.width(24.dp))
+        }
+        }
+
+        Spacer(Modifier.width(if (channelsFocused) 16.dp else 24.dp))
 
         // ---------- Kanaler ----------
-        Column(Modifier.weight(1f).fillMaxHeight()) {
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .onFocusChanged { channelsFocused = it.hasFocus },
+        ) {
             NowPanel(vm, focused, clock)
             key(selected.id) {
                 val state = rememberLazyListState()
@@ -294,7 +357,7 @@ private fun ChannelRow(
             Row(Modifier.fillMaxSize().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("$number", style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(44.dp))
                 RemoteImage(channel.poster, channel.title, Modifier.size(84.dp, 48.dp), fit = true)
-                Column(Modifier.padding(start = 14.dp).width(220.dp)) {
+                Column(Modifier.padding(start = 14.dp).width(260.dp)) {
                     Text(
                         (if (isFavorite) "★ " else "") + channel.title,
                         style = MaterialTheme.typography.titleSmall,
