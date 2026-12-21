@@ -302,6 +302,7 @@ private fun CtrlButton(text: String, onClick: () -> Unit, modifier: Modifier = M
  * Håll inne knappen för att spola snabbare. Hoppet görs när man släpper (eller trycker OK).
  */
 @Composable
+@kotlin.OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 private fun TimeBar(
     focusRequester: FocusRequester,
     downTarget: FocusRequester,
