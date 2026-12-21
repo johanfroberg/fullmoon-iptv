@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 320x180 banner som visas på Google TV:s startskärm -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+    <path android:fillColor="#141418" android:pathData="M0,0h320v180h-320z" />
+    <path android:fillColor="#FF6B3D" android:pathData="M0,150h320v30h-320z" />
+    <!-- soffa -->
+    <path android:fillColor="#FF6B3D" android:pathData="M100,70h120a10,10 0 0 1 10,10v20h-140v-20a10,10 0 0 1 10,-10z" />
+    <path android:fillColor="#FF8A63" android:pathData="M80,95a12,12 0 0 1 24,0v20h112v-20a12,12 0 0 1 24,0v30h-160z" />
+    <path android:fillColor="#FF6B3D" android:pathData="M92,125h10v12h-10zM218,125h10v12h-10z" />
+</vector>
