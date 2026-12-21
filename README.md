@@ -17,6 +17,7 @@ Du kan ta bort Downloader efteråt om du vill.
 
 ## För utvecklaren
 
-Koden byggs och publiceras automatiskt av GitHub Actions (`.github/workflows/publicera.yml`) när något i `app/` ändras på `main`, eller för hand under **Actions → Publicera Fullmoon IPTV → Run workflow**.
-
-Hemliga värden under *Settings → Secrets and variables → Actions*: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `TMDB_KEY`. Signeringsnyckeln ligger aldrig i repot.
+- **Testversion:** varje ändring i koden på `main` byggs automatiskt som **Fullmoon BETA** (egen app, `se.skridelimate.tv.beta`) och läggs i releasen `beta`. Den når aldrig vännerna. Installeras via Downloader med
+  `https://github.com/johanfroberg/fullmoon-iptv/releases/download/beta/FullmoonBETA.apk` och uppdaterar sig själv från samma ställe.
+- **Till vännerna:** bara för hand – **Actions → Publicera till vänner → Run workflow**, med texten som ska visas i rutan "Ny version".
+- Hemliga värden under *Settings → Secrets and variables → Actions*: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `TMDB_KEY`. Signeringsnyckeln ligger aldrig i repot.

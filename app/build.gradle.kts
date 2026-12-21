@@ -29,6 +29,13 @@ val vannerVersionCode: Int = (findProperty("vannerVersionCode") as String?)?.toI
     ?: (System.currentTimeMillis() / 60_000).toInt()
 val vannerVersionName: String = (findProperty("vannerVersionName") as String?) ?: "1.0-dev"
 
+// Testversion (-Pbeta=true): egen app bredvid den riktiga ("Fullmoon BETA"), som hämtar sina
+// uppdateringar från releasen "beta" i stället för den som vännerna får.
+val isBeta: Boolean = (findProperty("beta") as String?) == "true"
+val betaUpdateUrl: String =
+    if (githubRepo.isNotBlank()) "https://github.com/$githubRepo/releases/download/beta/update.json" else ""
+val vannerName = if (isBeta) "Fullmoon BETA" else "Fullmoon IPTV"
+
 android {
     namespace = "se.soffan.tv"
     compileSdk = 35
@@ -69,13 +76,13 @@ android {
         }
         create("vanner") {
             dimension = "utgava"
-            applicationId = "se.skridelimate.tv"
+            applicationId = if (isBeta) "se.skridelimate.tv.beta" else "se.skridelimate.tv"
             versionCode = vannerVersionCode
-            versionName = vannerVersionName
-            resValue("string", "app_name", "Fullmoon IPTV")
-            buildConfigField("String", "APP_NAME", "\"Fullmoon IPTV\"")
+            versionName = vannerVersionName + if (isBeta) "-beta" else ""
+            resValue("string", "app_name", vannerName)
+            buildConfigField("String", "APP_NAME", "\"$vannerName\"")
             buildConfigField("boolean", "FULLMOON", "true")
-            buildConfigField("String", "UPDATE_URL", "\"$vannerUpdateUrl\"")
+            buildConfigField("String", "UPDATE_URL", "\"${if (isBeta) betaUpdateUrl else vannerUpdateUrl}\"")
             signingConfig = signingConfigs.findByName("vanner") ?: signingConfigs.getByName("debug")
         }
     }
