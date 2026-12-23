@@ -77,9 +77,15 @@ fun FullmoonSplash(onDone: () -> Unit) {
             translate(dx, dy)
             scale(k, k, pivot = Offset.Zero)
         }) {
-            drawSky(t)
-            drawFigure(t)
-            drawSparkle(t)
+            // Kameran åker in mellan skinkorna mot slutet
+            val p = seg(t, ZOOM_START, ZOOM_START + 0.9f)
+            val z = kotlin.math.exp(p * p * 6f)
+            withTransform({ scale(z, z, pivot = Offset(202f, 252.5f)) }) {
+                drawSky(t)
+                drawFigure(t)
+                drawSparkle(t)
+            }
+            drawSnow(t)
             drawTitle(t, measurer)
         }
         // Tona ut mot slutet
@@ -88,7 +94,8 @@ fun FullmoonSplash(onDone: () -> Unit) {
     }
 }
 
-private const val END = 3.4f
+private const val ZOOM_START = 3.05f
+private const val END = 4.2f
 
 // ---------------------------------------------------------------- färger
 
@@ -112,6 +119,9 @@ private val MOUTH = Color(0xFF7A2E1E)
 private val MOON = Color(0xFFFFF1B8)
 private val CRATER = Color(0xFFF3E2A0)
 private const val W = 2.6f
+private val HAT = Color(0xFFD62828)
+private val HAT_SHADE = Color(0xFFA81C1C)
+private val GAP = Color(0xFF1A0E0B)
 
 // ---------------------------------------------------------------- hjälpare
 
@@ -184,19 +194,34 @@ private fun DrawScope.drawSparkle(t: Float) {
 }
 
 private fun DrawScope.drawTitle(t: Float, measurer: androidx.compose.ui.text.TextMeasurer) {
-    val a = ease(seg(t, 1.6f, 2.3f))
+    val a = ease(seg(t, 1.6f, 2.3f)) * (1f - seg(t, ZOOM_START - 0.1f, ZOOM_START + 0.2f))
     if (a <= 0f) return
-    val shift = 20f * (1f - a)
+    val shift = 20f * (1f - ease(seg(t, 1.6f, 2.3f)))
     val big = measurer.measure(
-        "Fullmoon",
-        TextStyle(color = Color.White, fontSize = 50f.toSp(), fontWeight = FontWeight.Black),
+        "God jul",
+        TextStyle(color = Color.White, fontSize = 52f.toSp(), fontWeight = FontWeight.Black),
+    )
+    val mid = measurer.measure(
+        "& gott nytt år!",
+        TextStyle(color = SHIRT, fontSize = 30f.toSp(), fontWeight = FontWeight.Bold),
     )
     val small = measurer.measure(
-        "IPTV",
-        TextStyle(color = SHIRT, fontSize = 30f.toSp(), fontWeight = FontWeight.Bold, letterSpacing = 10f.toSp()),
+        "Fullmoon IPTV",
+        TextStyle(color = Color(0xFFB8B8C8), fontSize = 15f.toSp(), fontWeight = FontWeight.Bold, letterSpacing = 4f.toSp()),
     )
-    drawText(big, topLeft = Offset(345f + shift, 180f - big.firstBaseline), alpha = a)
-    drawText(small, topLeft = Offset(349f + shift, 222f - small.firstBaseline), alpha = a)
+    drawText(big, topLeft = Offset(350f + shift, 165f - big.firstBaseline), alpha = a)
+    drawText(mid, topLeft = Offset(352f + shift, 207f - mid.firstBaseline), alpha = a)
+    drawText(small, topLeft = Offset(354f + shift, 240f - small.firstBaseline), alpha = a)
+}
+
+/** Snö som faller hela tiden. */
+private fun DrawScope.drawSnow(t: Float) {
+    for (i in 0 until 70) {
+        val speed = 18f + (i * 37 % 40)
+        val y = ((i * 53 % 360) + t * speed) % 380f - 10f
+        val x = (i * 97 % 640) + sin(t * 1.4f + i) * 6f
+        drawCircle(Color.White, 1f + (i % 3) * 0.7f, Offset(x, y), alpha = 0.75f)
+    }
 }
 
 // ---------------------------------------------------------------- gubben (ruta 200 × 260)
@@ -237,15 +262,33 @@ private fun DrawScope.drawFigure(t: Float) {
 
         // stjärten
         if (back) {
+            // Särar på skinkorna – ett mörkt hål öppnar sig, och kameran åker in i det
+            val spread = ease(seg(t, 2.45f, 2.95f))
             rotate(wig, pivot = Offset(100f, 170f)) {
-                o("M100 148 C86 145 66 150 65 170 C64 190 86 196 100 186 Z", BUTT)
-                o("M100 148 C114 145 134 150 135 170 C136 190 114 196 100 186 Z", BUTT)
-                f("M100 186 C90 192 74 190 68 180 C78 188 92 186 100 180 Z", BUTT_SHADE, 0.7f)
-                f("M100 186 C110 192 126 190 132 180 C122 188 108 186 100 180 Z", BUTT_SHADE, 0.7f)
-                l("M78 158 C82 154 88 153 92 154", Color.White, 3f, 0.7f)
-                l("M108 154 C112 153 118 154 122 158", Color.White, 3f, 0.7f)
-                drawOval(BLUSH, Offset(73f, 172f), Size(14f, 8f), alpha = 0.35f)
-                drawOval(BLUSH, Offset(113f, 172f), Size(14f, 8f), alpha = 0.35f)
+                if (spread > 0f) {
+                    val w = 4f + 30f * spread
+                    val h = 8f + 30f * spread
+                    drawOval(GAP, Offset(100f - w / 2f, 168f - h / 2f), Size(w, h))
+                    drawOval(Color.Black, Offset(100f - w / 3f, 168f - h / 3f), Size(w * 2f / 3f, h * 2f / 3f))
+                }
+                withTransform({
+                    translate(-14f * spread, 0f)
+                    rotate(-7f * spread, pivot = Offset(100f, 186f))
+                }) {
+                    o("M100 148 C86 145 66 150 65 170 C64 190 86 196 100 186 Z", BUTT)
+                    f("M100 186 C90 192 74 190 68 180 C78 188 92 186 100 180 Z", BUTT_SHADE, 0.7f)
+                    l("M78 158 C82 154 88 153 92 154", Color.White, 3f, 0.7f)
+                    drawOval(BLUSH, Offset(73f, 172f), Size(14f, 8f), alpha = 0.35f)
+                }
+                withTransform({
+                    translate(14f * spread, 0f)
+                    rotate(7f * spread, pivot = Offset(100f, 186f))
+                }) {
+                    o("M100 148 C114 145 134 150 135 170 C136 190 114 196 100 186 Z", BUTT)
+                    f("M100 186 C110 192 126 190 132 180 C122 188 108 186 100 180 Z", BUTT_SHADE, 0.7f)
+                    l("M108 154 C112 153 118 154 122 158", Color.White, 3f, 0.7f)
+                    drawOval(BLUSH, Offset(113f, 172f), Size(14f, 8f), alpha = 0.35f)
+                }
             }
         }
 
@@ -305,9 +348,11 @@ private fun DrawScope.drawFigure(t: Float) {
             l("M86 30 Q92 42 90 60", HAIR_HI, 2.4f)
             l("M108 26 Q114 42 112 62", HAIR_HI, 2.4f)
             l("M98 22 Q100 40 100 66", HAIR_HI, 2f)
+            drawSantaHat()
         } else {
             o(HAIR_FRONT, HAIR)
             l("M92 22 Q98 18 104 22", HAIR_HI, 2.4f)
+            drawSantaHat()
             l("M80 40 Q87 35 94 39", LINE, 3f)
             l("M106 39 Q113 35 120 40", LINE, 3f)
             if (wink) {
@@ -327,4 +372,13 @@ private fun DrawScope.drawFigure(t: Float) {
             drawOval(BLUSH, Offset(116f, 60.5f), Size(12f, 7f), alpha = 0.45f)
         }
     }
+}
+
+/** Tomteluva (i gubbens koordinater, sitter på huvudet). */
+private fun DrawScope.drawSantaHat() {
+    o("M68 28 C66 8 92 -6 118 -2 C136 1 150 12 158 30 C150 21 140 19 132 24 Z", HAT)
+    f("M120 0 C136 3 150 13 158 30 C150 21 141 18 134 22 C134 12 128 4 120 0 Z", HAT_SHADE, 0.6f)
+    o("M63 22 Q100 11 137 22 L137 33 Q100 22 63 33 Z", Color.White)
+    drawCircle(Color.White, 8f, Offset(158f, 31f))
+    drawCircle(LINE, 8f, Offset(158f, 31f), style = lineStroke)
 }
