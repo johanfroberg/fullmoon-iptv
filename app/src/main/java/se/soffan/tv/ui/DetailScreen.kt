@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
@@ -203,9 +204,11 @@ private fun DetailButton(text: String, onClick: () -> Unit, modifier: Modifier =
 private fun EpisodeSection(vm: AppViewModel, series: Item, eps: List<Episode>, nav: Nav) {
     val seasons = remember(eps) { eps.map { it.season }.distinct().sorted() }
     val hist = vm.historyFor(series.key)
-    var season by remember(eps) {
+    // Vald säsong sparas per serie (inte per avsnittslista, som kan byggas om och nollställa valet)
+    var season by androidx.compose.runtime.saveable.rememberSaveable(series.key) {
         mutableIntStateOf(hist?.episode?.season?.takeIf { it in seasons } ?: seasons.first())
     }
+    if (season !in seasons) season = seasons.first()
 
     Spacer(Modifier.height(28.dp))
     if (seasons.size > 1) {
@@ -214,7 +217,13 @@ private fun EpisodeSection(vm: AppViewModel, series: Item, eps: List<Episode>, n
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             items(seasons, key = { it }) { s ->
-                Chip("Säsong $s", selected = s == season, onClick = { season = s })
+                // Säsongen byts redan när man bläddrar till den – OK behövs inte
+                Chip(
+                    "Säsong $s",
+                    selected = s == season,
+                    onClick = { season = s },
+                    modifier = Modifier.onFocusChanged { if (it.isFocused) season = s },
+                )
             }
         }
     } else {
@@ -222,6 +231,7 @@ private fun EpisodeSection(vm: AppViewModel, series: Item, eps: List<Episode>, n
     }
 
     val list = eps.filter { it.season == season }
+    androidx.compose.runtime.key(season) {
     LazyRow(
         contentPadding = PaddingValues(horizontal = 48.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -233,7 +243,7 @@ private fun EpisodeSection(vm: AppViewModel, series: Item, eps: List<Episode>, n
                 image = ep.image ?: series.backdrop ?: series.poster,
                 width = WideW,
                 height = WideH,
-                caption = "${ep.number}. ${ep.title}",
+                caption = "S${ep.season} · ${ep.number}. ${ep.title}",
                 progress = if (isCurrent && hist != null && hist.duration > 0) hist.progress else null,
                 onClick = {
                     val start = if (isCurrent && hist != null) hist.position else 0L
@@ -241,6 +251,7 @@ private fun EpisodeSection(vm: AppViewModel, series: Item, eps: List<Episode>, n
                 },
             )
         }
+    }
     }
 }
 
