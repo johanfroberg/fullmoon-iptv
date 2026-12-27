@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -124,7 +125,16 @@ fun DetailScreen(vm: AppViewModel, item: Item, catalog: Catalog, nav: Nav) {
 
             Spacer(Modifier.height(22.dp))
 
-            Row(Modifier.padding(horizontal = 48.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            // Ner från knapparna ska alltid gå till säsongsvalet (annars hoppade den förbi det)
+            val seasonFr = remember { FocusRequester() }
+            val multiSeason = item.kind == Kind.SERIES &&
+                series?.episodes.orEmpty().map { it.season }.distinct().size > 1
+            Row(
+                Modifier
+                    .padding(horizontal = 48.dp)
+                    .then(if (multiSeason) Modifier.focusProperties { down = seasonFr } else Modifier),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
                 when (item.kind) {
                     Kind.MOVIE -> {
                         val resumeAt = hist?.takeIf { it.episode == null && it.position > 0 }?.position
@@ -178,7 +188,7 @@ fun DetailScreen(vm: AppViewModel, item: Item, catalog: Catalog, nav: Nav) {
 
             val eps = series?.episodes.orEmpty()
             if (item.kind == Kind.SERIES && eps.isNotEmpty()) {
-                EpisodeSection(vm, item, eps, nav)
+                EpisodeSection(vm, item, eps, nav, seasonFr)
             }
         }
     }
@@ -201,7 +211,7 @@ private fun DetailButton(text: String, onClick: () -> Unit, modifier: Modifier =
 }
 
 @Composable
-private fun EpisodeSection(vm: AppViewModel, series: Item, eps: List<Episode>, nav: Nav) {
+private fun EpisodeSection(vm: AppViewModel, series: Item, eps: List<Episode>, nav: Nav, seasonFr: FocusRequester) {
     val seasons = remember(eps) { eps.map { it.season }.distinct().sorted() }
     val hist = vm.historyFor(series.key)
     // Vald säsong sparas per serie (inte per avsnittslista, som kan byggas om och nollställa valet)
@@ -222,7 +232,9 @@ private fun EpisodeSection(vm: AppViewModel, series: Item, eps: List<Episode>, n
                     "Säsong $s",
                     selected = s == season,
                     onClick = { season = s },
-                    modifier = Modifier.onFocusChanged { if (it.isFocused) season = s },
+                    modifier = Modifier
+                        .then(if (s == season) Modifier.focusRequester(seasonFr) else Modifier)
+                        .onFocusChanged { if (it.isFocused) season = s },
                 )
             }
         }
@@ -233,6 +245,8 @@ private fun EpisodeSection(vm: AppViewModel, series: Item, eps: List<Episode>, n
     val list = eps.filter { it.season == season }
     androidx.compose.runtime.key(season) {
     LazyRow(
+        // Upp från avsnitten går tillbaka till säsongsvalet
+        modifier = if (seasons.size > 1) Modifier.focusProperties { up = seasonFr } else Modifier,
         contentPadding = PaddingValues(horizontal = 48.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
