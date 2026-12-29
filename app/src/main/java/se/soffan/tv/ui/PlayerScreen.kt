@@ -429,7 +429,7 @@ private fun ChannelList(vm: AppViewModel, channels: List<Item>, currentKey: Stri
             contentPadding = PaddingValues(vertical = 32.dp, horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            itemsIndexed(channels, key = { _, c -> c.key }) { i, ch ->
+            itemsIndexed(channels, key = { i, c -> "$i|${c.key}" }) { i, ch ->
                 val shape = RoundedCornerShape(8.dp)
                 Surface(
                     onClick = { onPick(ch) },
@@ -571,7 +571,7 @@ private fun ArchivePanel(vm: AppViewModel, channel: Item, onPick: (se.soffan.tv.
                 list.isEmpty() -> Text("Hittade inga sändningar i arkivet för den här kanalen.", color = TextDim)
             }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(bottom = 32.dp)) {
-                itemsIndexed(list, key = { _, (p, isNow) -> "${p.start}|$isNow" }) { i, (p, isNow) ->
+                itemsIndexed(list, key = { i, (p, isNow) -> "$i|${p.start}|$isNow" }) { i, (p, isNow) ->
                     val shape = RoundedCornerShape(8.dp)
                     Surface(
                         onClick = { onPick(p) },

@@ -65,11 +65,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val history = mutableStateListOf<HistoryEntry>().apply { addAll(store.history()) }
     val recentLive = mutableStateListOf<String>().apply { addAll(store.recentLive()) }
 
-    private val detailsCache = HashMap<String, Details?>()
-    private val seriesCache = HashMap<String, SeriesInfo>()
-    private val epgCache = HashMap<String, Pair<Long, List<se.soffan.tv.data.Programme>>>()
+    private val detailsCache = java.util.Collections.synchronizedMap(HashMap<String, Details?>())
+    private val seriesCache = java.util.Collections.synchronizedMap(HashMap<String, SeriesInfo>())
+    private val epgCache = java.util.Collections.synchronizedMap(HashMap<String, Pair<Long, List<se.soffan.tv.data.Programme>>>())
     private val epgGate = kotlinx.coroutines.sync.Semaphore(6)
-    private val trailerCache = HashMap<String, String?>()
+    private val trailerCache = java.util.Collections.synchronizedMap(HashMap<String, String?>())
 
     /** Fokusåterställning: vilket kort på startsidan som ska få fokus när man går tillbaka. */
     var pendingFocus: String? = FIRST
@@ -231,7 +231,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- Catch-up (se i efterhand) ----------
 
-    private val archiveCache = HashMap<String, Pair<Long, List<se.soffan.tv.data.Programme>>>()
+    private val archiveCache = java.util.Collections.synchronizedMap(HashMap<String, Pair<Long, List<se.soffan.tv.data.Programme>>>())
 
     /** Har leverantören arkiv på någon kanal? */
     val archiveSupported: Boolean get() = catalog?.live?.items?.any { it.archiveDays > 0 } == true
@@ -293,7 +293,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---------- Sparade matchsökningar (gäller resten av dagen) ----------
 
-    private val matchCache = HashMap<String, Pair<Long, List<se.soffan.tv.data.MatchHit>>>()
+    private val matchCache = java.util.Collections.synchronizedMap(HashMap<String, Pair<Long, List<se.soffan.tv.data.MatchHit>>>())
 
     /** Dagens sparade sökning för laget, med "pågår nu" uppdaterat efter klockan. Null om ingen finns. */
     fun cachedMatches(team: String): Pair<Long, List<se.soffan.tv.data.MatchHit>>? {
@@ -330,7 +330,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private val tmdbGate = kotlinx.coroutines.sync.Semaphore(8)
-    private val rowCache = HashMap<String, List<Item>>()
+    private val rowCache = java.util.Collections.synchronizedMap(HashMap<String, List<Item>>())
     private var providerIds: Map<String, String>? = null
     private var matchers: Triple<Catalog, Tmdb.Matcher, Tmdb.Matcher>? = null
 

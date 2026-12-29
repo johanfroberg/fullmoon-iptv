@@ -400,7 +400,7 @@ private fun RowsList(
                     }
                 }
             }
-            items(rows, key = { it.id }) { row ->
+            items(rows.distinctBy { it.id }, key = { it.id }) { row ->
                 CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
                     when (row) {
                         is HomeRow -> MediaRow(vm, nav, row, onFocus)
@@ -453,7 +453,7 @@ private fun MediaRow(vm: AppViewModel, nav: Nav, row: HomeRow, onFocus: (Item) -
             contentPadding = PaddingValues(horizontal = 48.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            itemsIndexed(visible, key = { _, it -> it.key }) { _, item ->
+            itemsIndexed(visible.distinctBy { it.key }, key = { _, it -> it.key }) { _, item ->
                 val focusId = "${row.id}|${item.key}"
                 val fr = rememberRestoreFocus(vm, focusId)
                 MediaCard(
@@ -488,7 +488,7 @@ private fun TeamsRow(vm: AppViewModel, nav: Nav, teams: List<String>) {
             contentPadding = PaddingValues(horizontal = 48.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            items(teams, key = { it }) { team ->
+            items(teams.distinct(), key = { it }) { team ->
                 val focusId = "teams|$team"
                 val fr = rememberRestoreFocus(vm, focusId)
                 TeamCard(
@@ -514,7 +514,7 @@ private fun ContinueRow(vm: AppViewModel, nav: Nav, onFocus: (Item) -> Unit) {
             contentPadding = PaddingValues(horizontal = 48.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            items(vm.history.toList(), key = { it.key }) { entry ->
+            items(vm.history.toList().distinctBy { it.key }, key = { it.key }) { entry ->
                 val focusId = "continue|${entry.key}"
                 val fr = rememberRestoreFocus(vm, focusId)
                 val ep = entry.episode
@@ -747,7 +747,7 @@ fun ItemGrid(all: List<Item>, nav: Nav, modifier: Modifier = Modifier, firstFocu
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        items(items.size, key = { items[it].key }) { i ->
+        items(items.size, key = { "$it|${items[it].key}" }) { i ->
             val item = items[i]
             val live = item.kind == Kind.LIVE
             MediaCard(

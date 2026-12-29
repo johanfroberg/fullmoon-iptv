@@ -171,7 +171,7 @@ fun LiveGuide(vm: AppViewModel, catalog: Catalog, nav: Nav) {
             contentPadding = PaddingValues(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            itemsIndexed(groups, key = { _, g -> g.id }) { _, g ->
+            itemsIndexed(groups, key = { i, g -> "$i|${g.id}" }) { _, g ->
                 val isSel = g.id == selected.id
                 Surface(
                     onClick = { selectedId = g.id },
@@ -228,7 +228,7 @@ fun LiveGuide(vm: AppViewModel, catalog: Catalog, nav: Nav) {
                     contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    itemsIndexed(selected.channels, key = { _, c -> c.key }) { i, ch ->
+                    itemsIndexed(selected.channels, key = { i, c -> "$i|${c.key}" }) { i, ch ->
                         ChannelRow(
                             vm = vm,
                             channel = ch,

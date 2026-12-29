@@ -16,6 +16,7 @@ import se.soffan.tv.data.Http
 class SkrideliApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
+        se.soffan.tv.data.CrashReport.install(this)
         se.soffan.tv.data.TmdbCache.dir = cacheDir.resolve("tmdb")
         // Städa bort gamla TMDB-svar i bakgrunden
         Thread { se.soffan.tv.data.TmdbCache.prune() }.start()

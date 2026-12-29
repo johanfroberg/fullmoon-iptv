@@ -128,7 +128,7 @@ fun MatchScreen(vm: AppViewModel, team: String, nav: Nav) {
                 contentPadding = PaddingValues(vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                itemsIndexed(upcoming + replays, key = { _, h -> "${h.channel.key}|${h.start}|${h.replay}" }) { i, hit ->
+                itemsIndexed(upcoming + replays, key = { i, h -> "$i|${h.channel.key}|${h.start}|${h.replay}" }) { i, hit ->
                   Column {
                     if (hit.replay && i == upcoming.size) {
                         Text(

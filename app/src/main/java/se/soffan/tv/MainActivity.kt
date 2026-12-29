@@ -137,5 +137,9 @@ fun SoffanApp(vm: AppViewModel = viewModel()) {
         // "Ny version" visas oavsett skärm – även på inställningssidan
         val upd = vm.update
         if (upd != null && !vm.updateDismissed) se.soffan.tv.ui.UpdateDialog(vm, upd)
+        // Kraschade appen förra gången? Visa orsaken som QR-kod.
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        var crash by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(se.soffan.tv.data.CrashReport.take(ctx)) }
+        crash?.let { se.soffan.tv.ui.CrashDialog(it) { crash = null } }
     }
 }

@@ -250,7 +250,7 @@ private fun EpisodeSection(vm: AppViewModel, series: Item, eps: List<Episode>, n
         contentPadding = PaddingValues(horizontal = 48.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        items(list, key = { it.id }) { ep ->
+        items(list.distinctBy { it.id }, key = { it.id }) { ep ->
             val isCurrent = hist?.episode?.id == ep.id
             MediaCard(
                 title = ep.title,

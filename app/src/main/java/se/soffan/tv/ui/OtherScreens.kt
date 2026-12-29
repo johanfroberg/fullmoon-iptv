@@ -379,7 +379,7 @@ private fun PhoneSetupPanel(initial: Config?, onSave: (Config) -> Unit) {
     )
 }
 
-private fun qrBitmap(text: String, size: Int): androidx.compose.ui.graphics.ImageBitmap {
+internal fun qrBitmap(text: String, size: Int): androidx.compose.ui.graphics.ImageBitmap {
     val matrix = com.google.zxing.qrcode.QRCodeWriter().encode(
         text,
         com.google.zxing.BarcodeFormat.QR_CODE,
@@ -392,6 +392,42 @@ private fun qrBitmap(text: String, size: Int): androidx.compose.ui.graphics.Imag
     }
     val bmp = android.graphics.Bitmap.createBitmap(pixels, size, size, android.graphics.Bitmap.Config.ARGB_8888)
     return bmp.asImageBitmap()
+}
+
+/** Visas efter en krasch: orsaken som QR-kod, så att den kan skickas vidare från mobilen. */
+@Composable
+fun CrashDialog(report: String, onClose: () -> Unit) {
+    androidx.activity.compose.BackHandler { onClose() }
+    val fr = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        delay(50)
+        runCatching { fr.requestFocus() }
+    }
+    val qr = remember(report) { runCatching { qrBitmap(report, 520) }.getOrNull() }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.92f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(40.dp)) {
+            if (qr != null) {
+                androidx.compose.foundation.Image(qr, contentDescription = "Kraschrapport", modifier = Modifier.size(300.dp))
+            }
+            Column(Modifier.width(520.dp)) {
+                Text("Appen stängdes oväntat förra gången", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Skanna QR-koden med mobilens kamera och skicka texten till den som har gjort appen – då går felet att rätta.",
+                    color = TextSoft,
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(report.lines().drop(1).firstOrNull().orEmpty(), color = TextDim, style = MaterialTheme.typography.bodySmall, maxLines = 3)
+                Spacer(Modifier.height(20.dp))
+                PrimaryButton("Stäng", onClick = onClose, modifier = Modifier.focusRequester(fr))
+            }
+        }
+    }
 }
 
 /** "Ny version finns" – visas på startsidan i vänversionen. */
